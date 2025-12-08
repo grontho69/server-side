@@ -1,6 +1,6 @@
 const express = require('express')
 const cors = require("cors");
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const app = express();
 const port = process.env.PORT || "3000";
 app.use(cors());
@@ -20,7 +20,50 @@ async function run() {
   
     await client.connect();
    
+    const db = client.db()
+    const issuesCollection = db.collection('issues');
 
+
+    app.get('/issues', async (req, res) => {
+      const cursor = issuesCollection.find();
+      const result = await cursor.toArray();
+      res.send(result)
+    })
+
+
+    app.get('/issues/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) }
+      const result = await issuesCollection.findOne(query);
+      res.send(result)
+    })
+
+
+    app.post('/issues',async (req, res) => {
+      const newIssue = req.body;
+      const result = await issuesCollection.insertOne()
+      res.send(result);
+    })
+
+    app.patch('/issues/:id', async (req, res) => {
+      const id = req.params.id;
+      const updateIssue =req.body()
+      const query = { _id: new ObjectId(id) }
+      const update = {
+        $set: { updateIssue }
+      }
+      const result = await issuesCollection.updateOne(query, update)
+      res.send(result)
+})
+
+
+
+    app.delete('/issues/:id', async (req, res) => {
+      const id = req.params.id;
+     const query ={_id:new ObjectId(id)}
+      const result = await issuesCollection.deleteOne();
+      res.send(result);
+    })
 
     
     await client.db("admin").command({ ping: 1 });
