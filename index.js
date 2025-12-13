@@ -2,8 +2,9 @@ const express = require('express');
 const cors = require('cors')
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const app = express();
-const port = process.env.port || 3000;
-
+const port = process.env.PORT || 3000;
+ 
+//middleware
 app.use(cors());
 app.use(express.json())
 
@@ -27,6 +28,30 @@ async function run() {
 
     const db = client.db('assignment-10');
     const issuesCollection = db.collection('issues');
+    const contributionCollection = db.collection('contributions');
+    const userCollection = db.collection('users');
+
+    app.post('/users', async (req, res) => {
+      const newUser = req.body;
+
+      const email = req.body.email;
+      const query = { email: email }
+      const exisitingUser = await userCollection.findOne(query);
+      if (exisitingUser) {
+        res.send('user already exits')
+      } 
+      else {
+         const result = await userCollection.insertOne(newUser);
+      res.send(result);
+      }
+     
+    })
+
+    app.post('/contributions', async (req, res) => {
+      const newContributions = req.body;
+      const result = await contributionCollection.insertOne(newContributions);
+      res.send(result);
+    })
 
     app.get('/issues', async (req, res) => {
       const cursor = issuesCollection.find();
