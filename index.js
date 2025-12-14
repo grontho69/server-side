@@ -1,15 +1,16 @@
-const express = require('express');
+const express = require('express')
 const cors = require('cors')
-const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
-const app = express();
-const port = process.env.PORT || 3000;
- 
-//middleware
-app.use(cors());
+const app = express()
+const port = 3000
+app.use(cors())
 app.use(express.json())
 
+
+
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 const uri = "mongodb+srv://assignment-10:0UGd7y4Y3cQBcqUl@cluster0.pxios99.mongodb.net/?appName=Cluster0";
 
+// Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
   serverApi: {
     version: ServerApiVersion.v1,
@@ -17,89 +18,68 @@ const client = new MongoClient(uri, {
     deprecationErrors: true,
   }
 });
-
-app.get('/', (req, res) => {
-  res.send('sdfgvad')
-})
-
 async function run() {
   try {
     await client.connect();
+    
+    const db = client.db('assignment-10')
+    const usersCollection = db.collection('users')
+    const issuesCollection = db.collection('issues')
+    const contributionsCollection = db.collection('contributions')
 
-    const db = client.db('assignment-10');
-    const issuesCollection = db.collection('issues');
-    const contributionCollection = db.collection('contributions');
-    const userCollection = db.collection('users');
 
-    app.post('/users', async (req, res) => {
-      const newUser = req.body;
+    app.get('/issues',async (req, res) => {
+  const result = await issuesCollection.find().toArray()
 
-      const email = req.body.email;
-      const query = { email: email }
-      const exisitingUser = await userCollection.findOne(query);
-      if (exisitingUser) {
-        res.send('user already exits')
-      } 
-      else {
-         const result = await userCollection.insertOne(newUser);
-      res.send(result);
-      }
-     
-    })
-
-    app.post('/contributions', async (req, res) => {
-      const newContributions = req.body;
-      const result = await contributionCollection.insertOne(newContributions);
-      res.send(result);
-    })
-
-    app.get('/issues', async (req, res) => {
-      const cursor = issuesCollection.find();
-      const result = await cursor.toArray();
       res.send(result)
-    });
+    })
 
-    app.get('/issues/:id', async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) }
-      const result = await issuesCollection.findOne(query);
+  app.get('/issues/:id',async (req, res) => {
+    const {id} = req.params
+    console.log(id)
+    const result = await issuesCollection.findOne({_id : new ObjectId(id)})
+    res.send({
+      success:true,
+    })
+  })
+    
+    app.get('/recent-complaints', async (req, res) => {
+      const cursor = issuesCollection.find().sort({date:-1}).limit(6);
+      const result =await cursor .toArray()
       res.send(result);
     })
 
+
+    
     app.post('/issues', async (req, res) => {
-      const newIssue = req.body;
-      const result = await issuesCollection.insertOne(newIssue);
-      res.send(result)
+      const data = req.body
+      console.log(data)
+      const result = await issuesCollection.insertOne(data)
+      res.send({
+        success: true,
+        result
+      })
     })
 
-    app.delete('/issues/:id', async (req, res) => {
-      const id = req.params.id; 
-      const query = { _id: new ObjectId(id) }
-      const result = await issuesCollection.deleteOne(query);
-      res.send(result);
-    })
 
-    app.patch('/issues/:id', async (req, res) => {
-      const id = req.params.id;
-      const updatedIssues = req.body;
-      const query = { _id: new ObjectId(id) }
-      const update = {
-        $set: updatedIssues 
-      }
-      const result = await issuesCollection.updateOne(query, update)
-      res.send(result);
-    })
 
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
-  } catch (err) {
-    console.error(err);
+  } finally {
+  
+   // await client.close();
   }
- 
 }
-
 run().catch(console.dir);
 
+
+
+
+
+app.get('/', (req, res) => {
+  res.send('Hello World!')
+})
+
 app.listen(port, () => {
-  console.log('smart server is running')
+  console.log(`Example app listening on port ${port}`)
 })
